@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NUET Practice</title>
+<style>
+:root{--bg:#f4f6fb;--card:#ffffff;--ink:#1c2333;--muted:#5f6b85;--line:#dde3ef;--brand:#1f4e9c;--brand2:#e9f0fc;--ok:#1e8a4c;--okbg:#e6f6ec;--bad:#c0392b;--badbg:#fdecea;--warn:#b7791f;}
+:root[data-theme="dark"]{--bg:#121722;--card:#1b2232;--ink:#e6ebf5;--muted:#9aa6c0;--line:#2c3650;--brand:#7aa7f2;--brand2:#22304d;--ok:#5fd08f;--okbg:#18362a;--bad:#f08a7e;--badbg:#3a1f1d;--warn:#e5b45b;}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#121722;--card:#1b2232;--ink:#e6ebf5;--muted:#9aa6c0;--line:#2c3650;--brand:#7aa7f2;--brand2:#22304d;--ok:#5fd08f;--okbg:#18362a;--bad:#f08a7e;--badbg:#3a1f1d;--warn:#e5b45b;}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Roboto,Arial,sans-serif;line-height:1.5}
+header{background:#1f4e9c;color:#fff;padding:14px 16px}
+header .in{max-width:960px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header h1{margin:0;font-size:20px;cursor:pointer}
+header nav a{color:#fff;text-decoration:none;margin-left:14px;font-size:15px;opacity:.9;cursor:pointer}
+header nav a:hover{opacity:1;text-decoration:underline}
+main{max-width:960px;margin:0 auto;padding:16px}
+h2{font-size:20px;margin:22px 0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+.set{cursor:pointer;transition:transform .1s}
+.set:hover{transform:translateY(-2px);border-color:var(--brand)}
+.set h3{margin:0 0 4px;font-size:17px}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:20px;background:var(--brand2);color:var(--brand);margin-right:6px}
+.muted{color:var(--muted);font-size:14px}
+.btn{display:inline-block;border:none;border-radius:8px;padding:10px 16px;font-size:15px;cursor:pointer;background:var(--brand);color:#fff}
+.btn.sec{background:var(--brand2);color:var(--brand)}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.btn:disabled{opacity:.5;cursor:default}
+input[type=text]{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;font-size:15px;background:var(--card);color:var(--ink);margin:6px 0 12px}
+.qhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.timer{font-weight:600;font-variant-numeric:tabular-nums}
+.timer.low{color:var(--bad)}
+.qtext{font-size:17px;margin:8px 0 16px}
+.opt{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:8px;cursor:pointer;background:var(--card)}
+.opt:hover{border-color:var(--brand)}
+.opt.sel{border-color:var(--brand);background:var(--brand2)}
+.opt .L{font-weight:700;min-width:20px}
+.opt.right{border-color:var(--ok);background:var(--okbg)}
+.opt.wrong{border-color:var(--bad);background:var(--badbg)}
+.navgrid{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.navgrid button{width:36px;height:36px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-size:13px}
+.navgrid button.ans{background:var(--brand2);border-color:var(--brand)}
+.navgrid button.cur{outline:2px solid var(--brand)}
+.navgrid button.flag{border-color:var(--warn);border-width:2px}
+.navgrid button.r{background:var(--okbg);border-color:var(--ok)}
+.navgrid button.w{background:var(--badbg);border-color:var(--bad)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-top:14px}
+.big{font-size:40px;font-weight:700;margin:4px 0}
+.expl{margin-top:10px;padding:10px 12px;border-left:3px solid var(--brand);background:var(--brand2);border-radius:4px;font-size:15px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px;border-bottom:1px solid var(--line);text-align:left}
+.status{font-size:14px;margin-top:8px}
+.status.ok{color:var(--ok)}.status.bad{color:var(--bad)}
+footer{max-width:960px;margin:20px auto;padding:0 16px 30px;color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<header><div class="in"><h1 onclick="go('home')">NUET Practice</h1>
+<nav><a onclick="go('home')">Home</a><a onclick="go('results')">My results</a><a onclick="go('profile')">Profile</a></nav></div></header>
+<main id="app"></main>
+<footer>Practice questions written in the style of the NUET (Mathematics and Critical Thinking and Problem Solving). Answers are saved on this device automatically. <a href="teacher.html" style="color:inherit">Teacher page</a></footer>
+
+<script>
+/* ===== SETTINGS ===== */
+var SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwIfSMkQf_x-QeqazntslSd_glxE9q7h9Qz3UVRnh0RnJZYsv_VORg1Sgo1cp_4Nx-BJw/exec";
+/* ==================== */
+
+// Question bank. Each question: q = text, o = options, a = index of correct option, e = explanation.
+var SETS = [
+{
+ id: "m-alg", section: "Mathematics", title: "Algebra and Equations", kind: "set", level: "Hard",
+ desc: "Identities, quadratics, inequalities with modulus, polynomials, percentages.",
+ qs: [
+  {q:"If x + 1/x = 5, what is the value of x<sup>3</sup> + 1/x<sup>3</sup>?", o:["100","110","115","125","140"], a:1,
+   e:"(x + 1/x)<sup>3</sup> = x<sup>3</sup> + 1/x<sup>3</sup> + 3(x + 1/x). So x<sup>3</sup> + 1/x<sup>3</sup> = 125 - 15 = 110."},
+  {q:"The equation x<sup>2</sup> - (k + 1)x + 4 = 0 has two equal real roots and k &gt; 0. What is k?", o:["1","2","3","4","5"], a:2,
+   e:"Equal roots means the discriminant is 0: (k + 1)<sup>2</sup> - 16 = 0, so k + 1 = 4 or k + 1 = -4. Since k &gt; 0, k = 3."},
+  {q:"Real numbers x and y satisfy 2<sup>x</sup> &middot; 4<sup>y</sup> = 32 and 3<sup>x</sup> / 9<sup>y</sup> = 1/27. What is xy?", o:["-2","1","2","3","4"], a:2,
+   e:"The equations become x + 2y = 5 and x - 2y = -3. Adding gives x = 1, so y = 2 and xy = 2."},
+  {q:"How many integers x satisfy |2x - 3| &lt; x + 4?", o:["5","6","7","8","9"], a:2,
+   e:"-(x + 4) &lt; 2x - 3 &lt; x + 4 gives x &gt; -1/3 and x &lt; 7. The integers are 0, 1, 2, 3, 4, 5, 6: seven of them."},
+  {q:"A price is increased by 20% and the new price is then reduced by 25%. By what percentage must the final price now be increased to return to the original price?", o:["5%","10%","11 1/9 %","12.5%","15%"], a:2,
+   e:"1.2 &times; 0.75 = 0.9 of the original. To go from 0.9 back to 1 you multiply by 10/9, an increase of 1/9 = 11 1/9 %."},
+  {q:"When P(x) = x<sup>4</sup> - 3x<sup>3</sup> + ax + 5 is divided by (x - 2) the remainder is 3. What is the remainder when P(x) is divided by (x + 1)?", o:["2","4","6","8","10"], a:2,
+   e:"P(2) = 16 - 24 + 2a + 5 = 2a - 3 = 3, so a = 3. Then P(-1) = 1 + 3 - 3 + 5 = 6."},
+  {q:"Which of the following is equal to (&radic;5 + &radic;3) / (&radic;5 - &radic;3)?", o:["1","4","4 + &radic;15","8 + 2&radic;15","(8 + &radic;15)/2"], a:2,
+   e:"Multiply top and bottom by (&radic;5 + &radic;3): (5 + 3 + 2&radic;15)/(5 - 3) = (8 + 2&radic;15)/2 = 4 + &radic;15."}
+ ]
+},
+{
+ id: "m-fun", section: "Mathematics", title: "Functions and Graphs", kind: "set", level: "Hard",
+ desc: "Composition, inverses, quadratic graphs, transformations, domains.",
+ qs: [
+  {q:"f(x) = 2x - 3 and g(x) = x<sup>2</sup> + 1. What is the sum of all solutions of f(g(x)) = g(f(x))?", o:["-6","3","5.5","6","11"], a:3,
+   e:"f(g(x)) = 2x<sup>2</sup> - 1 and g(f(x)) = 4x<sup>2</sup> - 12x + 10. Setting them equal: 2x<sup>2</sup> - 12x + 11 = 0, whose roots add up to 12/2 = 6."},
+  {q:"f(x) = (2x + 1)/(x - 3), x &ne; 3. What is f<sup>-1</sup>(5)?", o:["3","4","16/3","11/2","6"], a:2,
+   e:"Solve (2x + 1)/(x - 3) = 5: 2x + 1 = 5x - 15, so 3x = 16 and x = 16/3."},
+  {q:"For which value of c does the line y = 2x touch the curve y = x<sup>2</sup> - 6x + c at exactly one point?", o:["8","12","16","20","24"], a:2,
+   e:"x<sup>2</sup> - 8x + c = 0 must have a repeated root, so 64 - 4c = 0 and c = 16."},
+  {q:"What is the range of f(x) = -2x<sup>2</sup> + 8x - 5?", o:["y &le; 3","y &ge; 3","y &le; -5","y &le; 5","all real numbers"], a:0,
+   e:"f(x) = -2(x - 2)<sup>2</sup> + 3. The maximum is 3 at x = 2 and the parabola opens downwards, so y &le; 3."},
+  {q:"The graph of y = f(x) passes through (3, -2). Which point must lie on the graph of y = 2f(x - 1) + 3?", o:["(2, -1)","(4, -1)","(4, -7)","(3, 1)","(2, -7)"], a:1,
+   e:"x - 1 = 3 gives x = 4, and y = 2(-2) + 3 = -1. So (4, -1)."},
+  {q:"What is the largest set of real x for which &radic;((x - 1)/(x + 2)) is defined?", o:["x &ge; 1","x &gt; -2","x &lt; -2 or x &ge; 1","x &le; -2 or x &ge; 1","-2 &lt; x &le; 1"], a:2,
+   e:"We need (x - 1)/(x + 2) &ge; 0 and x &ne; -2. The fraction is non-negative when x &ge; 1 or x &lt; -2."},
+  {q:"How many points do the graphs of y = |x<sup>2</sup> - 4| and y = 3 have in common?", o:["0","2","3","4","6"], a:3,
+   e:"x<sup>2</sup> - 4 = 3 gives x = &plusmn;&radic;7, and x<sup>2</sup> - 4 = -3 gives x = &plusmn;1. Four points."}
+ ]
+},
+{
+ id: "m-seq", section: "Mathematics", title: "Powers, Logarithms and Sequences", kind: "set", level: "Hard",
+ desc: "Exponential equations, log laws, arithmetic and geometric sequences.",
+ qs: [
+  {q:"Solve log<sub>2</sub>x + log<sub>4</sub>x + log<sub>16</sub>x = 7.", o:["4","8","16","32","64"], a:2,
+   e:"log<sub>4</sub>x = (1/2)log<sub>2</sub>x and log<sub>16</sub>x = (1/4)log<sub>2</sub>x. So (7/4)log<sub>2</sub>x = 7, log<sub>2</sub>x = 4, x = 16."},
+  {q:"What is the sum of all real solutions of 9<sup>x</sup> - 4 &middot; 3<sup>x</sup> + 3 = 0?", o:["0","1","2","3","4"], a:1,
+   e:"Let t = 3<sup>x</sup>: t<sup>2</sup> - 4t + 3 = 0, so t = 1 or 3, giving x = 0 or x = 1. Sum = 1."},
+  {q:"The 3rd term of an arithmetic sequence is 7 and the sum of its first 10 terms is 120. What is the 20th term?", o:["39","41","43","45","47"], a:1,
+   e:"a + 2d = 7 and 5(2a + 9d) = 120, so 2a + 9d = 24. Then d = 2, a = 3 and the 20th term is 3 + 19 &times; 2 = 41."},
+  {q:"A geometric series has sum to infinity 12 and second term 3. What is the sum of its first four terms?", o:["10.5","11","11.25","11.5","11.75"], a:2,
+   e:"a/(1 - r) = 12 and ar = 3 give 12r(1 - r) = 3, so r = 1/2 and a = 6. 6 + 3 + 1.5 + 0.75 = 11.25."},
+  {q:"Simplify (2<sup>n+2</sup> - 2<sup>n</sup>) / (2<sup>n+1</sup> + 2<sup>n-1</sup>).", o:["1","6/5","3/2","2","2<sup>n</sup>"], a:1,
+   e:"Take out 2<sup>n</sup>: (4 - 1)/(2 + 1/2) = 3 / (5/2) = 6/5."},
+  {q:"If log<sub>a</sub>2 = p and log<sub>a</sub>3 = q, which expression equals log<sub>a</sub>4.5?", o:["2p - q","q<sup>2</sup>/p","2q + p","2q - p","q - 2p"], a:3,
+   e:"4.5 = 9/2, so log<sub>a</sub>4.5 = 2log<sub>a</sub>3 - log<sub>a</sub>2 = 2q - p."},
+  {q:"What is the least number of terms of 2 + 5 + 8 + 11 + ... that must be added for the sum to exceed 1000?", o:["24","25","26","27","28"], a:2,
+   e:"S<sub>n</sub> = n(3n + 1)/2. For n = 25 the sum is 950, for n = 26 it is 1027. So 26 terms."}
+ ]
+},
+{
+ id: "m-geo", section: "Mathematics", title: "Geometry and Trigonometry", kind: "set", level: "Hard",
+ desc: "Cosine rule, circles, trig equations, coordinate geometry, areas.",
+ qs: [
+  {q:"A triangle has sides 7, 8 and 13. What is the size of its largest angle?", o:["60&deg;","90&deg;","105&deg;","120&deg;","135&deg;"], a:3,
+   e:"cos C = (49 + 64 - 169)/(2 &times; 7 &times; 8) = -56/112 = -1/2, so C = 120&deg;."},
+  {q:"A chord of length 16 cm is 6 cm from the centre of a circle. What is the area of the circle?", o:["36&pi; cm<sup>2</sup>","64&pi; cm<sup>2</sup>","80&pi; cm<sup>2</sup>","100&pi; cm<sup>2</sup>","136&pi; cm<sup>2</sup>"], a:3,
+   e:"Half the chord is 8, so r<sup>2</sup> = 8<sup>2</sup> + 6<sup>2</sup> = 100. Area = 100&pi;."},
+  {q:"How many solutions does 2sin<sup>2</sup>x - 3sin x + 1 = 0 have for 0&deg; &le; x &lt; 360&deg;?", o:["1","2","3","4","5"], a:2,
+   e:"(2sin x - 1)(sin x - 1) = 0, so sin x = 1/2 (x = 30&deg;, 150&deg;) or sin x = 1 (x = 90&deg;). Three solutions."},
+  {q:"Which line passes through (1, 2) and is perpendicular to 3x - 4y = 7?", o:["4x + 3y = 10","3x + 4y = 11","4x - 3y = -2","3x - 4y = -5","4x + 3y = 2"], a:0,
+   e:"The given line has gradient 3/4, so the perpendicular has gradient -4/3. y - 2 = -4/3(x - 1) gives 4x + 3y = 10."},
+  {q:"What is the area of a regular hexagon with side 4?", o:["12&radic;3","16&radic;3","24&radic;3","36","48&radic;3"], a:2,
+   e:"A regular hexagon is six equilateral triangles: 6 &times; (&radic;3/4) &times; 16 = 24&radic;3."},
+  {q:"A sector of a circle of radius 9 has arc length 6&pi;. What is its area?", o:["18&pi;","27&pi;","36&pi;","54&pi;","81&pi;"], a:1,
+   e:"Area of a sector = (1/2) &times; r &times; arc length = (1/2) &times; 9 &times; 6&pi; = 27&pi;."},
+  {q:"tan &theta; = -3/4 and 90&deg; &lt; &theta; &lt; 180&deg;. What is sin &theta; - cos &theta;?", o:["-7/5","-1/5","1/5","1","7/5"], a:4,
+   e:"In the second quadrant sin &theta; = 3/5 and cos &theta; = -4/5. So sin &theta; - cos &theta; = 3/5 + 4/5 = 7/5."},
+  {q:"What is the length of a tangent drawn from the point (10, 5) to the circle x<sup>2</sup> + y<sup>2</sup> - 6x + 4y - 12 = 0?", o:["7","8","&radic;48","&radic;73","&radic;98"], a:3,
+   e:"Centre (3, -2), radius 5. Distance squared from (10, 5) to the centre is 49 + 49 = 98. Tangent length = &radic;(98 - 25) = &radic;73."}
+ ]
+},
+{
+ id: "m-prob", section: "Mathematics", title: "Probability, Statistics and Counting", kind: "set", level: "Hard",
+ desc: "Dice, combinations, conditional probability, averages.",
+ qs: [
+  {q:"Two fair dice are thrown. What is the probability that the total is a prime number?", o:["1/3","7/18","5/12","4/9","1/2"], a:2,
+   e:"Prime totals: 2 (1 way), 3 (2), 5 (4), 7 (6), 11 (2) = 15 ways out of 36 = 5/12."},
+  {q:"The mean of five numbers is 12. When one number is removed the mean of the remaining four is 10. Which number was removed?", o:["10","12","16","20","22"], a:3,
+   e:"Total before: 60. Total after: 40. The removed number is 20."},
+  {q:"How many even four-digit numbers have four different digits?", o:["1792","2048","2240","2296","2520"], a:3,
+   e:"Ending in 0: 9 &times; 8 &times; 7 = 504. Ending in 2, 4, 6 or 8: 4 &times; 8 &times; 8 &times; 7 = 1792 (the first digit cannot be 0 or the last digit). Total 2296."},
+  {q:"A bag has 5 red and 3 blue balls. Two are taken out without replacement. What is the probability that they are different colours?", o:["15/64","15/56","3/7","15/28","5/8"], a:3,
+   e:"P(RB) + P(BR) = 2 &times; (5/8)(3/7) = 30/56 = 15/28."},
+  {q:"A committee of 4 is chosen from 6 men and 5 women. In how many ways can it be chosen if it must contain at least 2 women?", o:["150","210","215","265","330"], a:2,
+   e:"2 women: 10 &times; 15 = 150. 3 women: 10 &times; 6 = 60. 4 women: 5. Total 215."},
+  {q:"Five positive integers have mean 6, median 7 and a unique mode of 8. What is the smallest possible range?", o:["4","5","6","7","8"], a:1,
+   e:"The list is a, b, 7, 8, 8 with a + b = 7 and a &lt; b (if a = b there would be two modes). The largest a is 3 (3, 4, 7, 8, 8), so the smallest range is 8 - 3 = 5."},
+  {q:"P(A) = 0.5, P(B) = 0.4 and P(A or B) = 0.7. What is P(A given B)?", o:["0.2","0.4","0.5","0.6","0.8"], a:2,
+   e:"P(A and B) = 0.5 + 0.4 - 0.7 = 0.2. P(A given B) = 0.2/0.4 = 0.5."}
+ ]
+},
+{
+ id: "c-arg", section: "Critical Thinking", title: "Arguments", kind: "set", level: "Hard",
+ desc: "Main conclusion, assumption, flaw, weaken, strengthen, parallel reasoning.",
+ qs: [
+  {q:"<i>Many cities have introduced bike-sharing schemes in the hope of reducing traffic. However, surveys show that most people who use shared bikes previously walked or used public transport, rather than driving. So although bike-sharing may have other benefits, it is unlikely to reduce congestion significantly. City councils that want to cut traffic should therefore look elsewhere.</i><br><br>Which of the following best expresses the main conclusion of the argument?",
+   o:["Bike-sharing is unlikely to reduce congestion significantly.","Most users of shared bikes used to walk or take public transport.","City councils that want to cut traffic should use measures other than bike-sharing.","Bike-sharing has benefits other than reducing traffic.","Cities should stop funding bike-sharing schemes."], a:2,
+   e:"'Bike-sharing is unlikely to reduce congestion' is an intermediate conclusion that supports the final recommendation, signalled by 'therefore'. 'Cities should stop funding bike-sharing' goes further than the argument."},
+  {q:"<i>Students at Westfield School who attend the optional after-school chess club score on average 15% higher in mathematics exams than those who do not. The school should make chess compulsory for all students, so that everyone's mathematics results improve.</i><br><br>Which of the following is an underlying assumption of the argument?",
+   o:["Chess is more enjoyable than other after-school clubs.","The higher scores of chess club members are caused by playing chess, not by the kind of student who chooses to join.","Mathematics is the most important subject at Westfield School.","Students who do not play chess have no interest in mathematics.","The chess club has enough space for every student in the school."], a:1,
+   e:"The argument moves from a correlation to a cause. It only works if chess itself raises scores, rather than strong maths students choosing chess."},
+  {q:"<i>If a company is profitable, it pays its staff bonuses. Arlan Tech paid its staff bonuses this year. Therefore Arlan Tech must have been profitable this year.</i><br><br>Which of the following identifies the flaw in this reasoning?",
+   o:["It assumes that all companies pay bonuses.","It treats a condition that is enough for bonuses as if it were the only way bonuses could be paid.","It relies on information about one year only.","It confuses profit with revenue.","It assumes that the staff deserved their bonuses."], a:1,
+   e:"'If profitable then bonuses' does not mean 'if bonuses then profitable'. A company might pay bonuses for other reasons, for example to keep staff."},
+  {q:"<i>A town's new speed cameras were installed in January. In the twelve months since then, road accidents in the town fell by 30% compared with the previous year. The cameras are clearly responsible.</i><br><br>Which of the following, if true, most weakens the argument?",
+   o:["Speed cameras are unpopular with many drivers.","The cameras cost more than the town had planned.","Over the same period a new bypass opened that took most heavy traffic away from the town centre.","Some drivers slowed down only near the cameras.","Neighbouring towns without cameras also have few accidents."], a:2,
+   e:"The bypass is an alternative explanation for the fall. The point about neighbouring towns says nothing about a change over time, so it weakens the claim much less."},
+  {q:"<i>Researchers found that people who drink green tea every day have a lower rate of heart disease than people who do not. They concluded that green tea protects the heart.</i><br><br>Which of the following, if true, most strengthens the conclusion?",
+   o:["Green tea is popular in many countries.","Among people with the same diet, exercise level and income, daily green tea drinkers still had less heart disease.","Some people who drink green tea also drink coffee.","Heart disease is a leading cause of death worldwide.","Black tea contains some of the same substances as green tea."], a:1,
+   e:"Controlling for diet, exercise and income rules out the most likely other explanations, so the link to green tea becomes more convincing."},
+  {q:"<i>All reptiles are cold-blooded. No cold-blooded animal can live in the polar ice. Therefore no reptile can live in the polar ice.</i><br><br>Which of the following has the same pattern of reasoning?",
+   o:["All violinists in the orchestra are union members. No union member works on Sundays. So no violinist in the orchestra works on Sundays.","All doctors are graduates. Some graduates are teachers. So some doctors are teachers.","No fish can fly. Penguins cannot fly. So penguins are fish.","All apples are fruit. Some fruit is sour. So some apples are sour.","If it snows the school closes. The school is closed. So it snowed."], a:0,
+   e:"The pattern is: all A are B, no B are C, so no A are C. Only option A follows it, and it is valid just like the original."},
+  {q:"<i>At Steppe College only students who are offered an interview can receive a place. Every student who scored above 100 in the entrance test was offered an interview, and so were some students who scored below 100. Aigerim received a place.</i><br><br>Which of the following must be true?",
+   o:["Aigerim scored above 100.","Aigerim scored below 100.","Aigerim was offered an interview.","Every student who was interviewed received a place.","Some students who scored below 100 received a place."], a:2,
+   e:"Only interviewed students can receive a place, so Aigerim must have been offered an interview. Her score could be above or below 100."}
+ ]
+},
+{
+ id: "c-ps", section: "Critical Thinking", title: "Problem Solving", kind: "set", level: "Hard",
+ desc: "Timetables, tariffs, logic puzzles, percentages, spatial reasoning.",
+ qs: [
+  {q:"Buses leave a station every 12 minutes starting at 06:03. Trains leave every 20 minutes starting at 06:11. At what time do a bus and a train first leave at the same moment?", o:["06:39","06:51","07:03","07:11","07:15"], a:1,
+   e:"Buses: 06:03, 06:15, 06:27, 06:39, 06:51. Trains: 06:11, 06:31, 06:51. The first match is 06:51."},
+  {q:"Plan A costs 2000 tenge per month plus 15 tenge per minute of calls. Plan B costs 5000 tenge per month including 200 free minutes, then 10 tenge per minute. What is the greatest whole number of minutes per month for which Plan A is strictly cheaper?", o:["100","199","200","250","Plan A is always cheaper"], a:1,
+   e:"Up to 200 minutes: 2000 + 15m &lt; 5000 gives m &lt; 200. Above 200: 2000 + 15m &lt; 3000 + 10m gives m &lt; 200, which is impossible. So 199 minutes."},
+  {q:"Five runners A, B, C, D and E finish a race with no ties. B finished ahead of D but behind E. A finished immediately after C. D was not last. C was not first. Who finished third?", o:["A","B","C","D","E"], a:3,
+   e:"D is not last, E and B are ahead of D, and C is directly followed by A, so A must be last and C fourth. Then E, B, D take 1st, 2nd, 3rd."},
+  {q:"A shop sold 240 items in January. Sales rose by 25% in February, fell by 20% in March compared with February, and rose by 10% in April compared with March. How many items were sold in April?", o:["252","258","264","270","276"], a:2,
+   e:"240 &times; 1.25 = 300, 300 &times; 0.8 = 240, 240 &times; 1.1 = 264."},
+  {q:"A 4 &times; 4 &times; 4 cube is painted on all its outside faces and then cut into 64 small cubes. How many small cubes have exactly two painted faces?", o:["8","16","24","32","36"], a:2,
+   e:"Cubes with two painted faces lie on the edges but not at the corners: 12 edges &times; 2 = 24."},
+  {q:"A clock loses 4 minutes every hour. It is set correctly at 12:00 noon. When it shows 6:00 pm the same day, what is the true time, to the nearest minute?", o:["5:36 pm","6:24 pm","6:26 pm","6:30 pm","6:36 pm"], a:2,
+   e:"The clock moves 56 minutes for every 60 real minutes. 360 clock minutes = 360 &times; 60/56 = 385.7 real minutes, so about 6:26 pm. 6:24 pm is the common trap."},
+  {q:"Timur is three times as old as his daughter. In 12 years he will be twice as old as she will be. How old is Timur now?", o:["24","30","36","42","48"], a:2,
+   e:"T = 3d and 3d + 12 = 2(d + 12), so d = 12 and T = 36."},
+  {q:"You have 9 identical-looking coins. One is slightly heavier than the others. Using a balance scale, what is the smallest number of weighings that always finds the heavy coin?", o:["1","2","3","4","5"], a:1,
+   e:"Weigh 3 against 3. This tells you which group of 3 holds the heavy coin. Then weigh 1 against 1 from that group. Two weighings."}
+ ]
+},
+{
+ id: "mock1", section: "Mock", title: "Mock Test 1", kind: "mock", level: "Exam", minutes: 60,
+ desc: "15 Mathematics + 15 Critical Thinking questions, 60 minutes. Same pace as the real NUET.",
+ qs: [
+  {s:"Mathematics", q:"Simplify 1/(&radic;3 + &radic;2) + 1/(&radic;2 + 1) + 1/(2 + &radic;3).", o:["1","2","&radic;3","3 - &radic;2","2&radic;3 - 1"], a:0,
+   e:"Rationalise each term: (&radic;3 - &radic;2) + (&radic;2 - 1) + (2 - &radic;3) = 1."},
+  {s:"Mathematics", q:"&alpha; and &beta; are the roots of 2x<sup>2</sup> - 5x + 1 = 0. What is &alpha;<sup>2</sup> + &beta;<sup>2</sup>?", o:["17/4","21/4","23/4","25/4","29/4"], a:1,
+   e:"&alpha; + &beta; = 5/2 and &alpha;&beta; = 1/2. &alpha;<sup>2</sup> + &beta;<sup>2</sup> = 25/4 - 1 = 21/4."},
+  {s:"Mathematics", q:"Solve 2<sup>x+3</sup> - 2<sup>x</sup> = 112.", o:["2","3","4","5","6"], a:2,
+   e:"2<sup>x</sup>(8 - 1) = 112, so 2<sup>x</sup> = 16 and x = 4."},
+  {s:"Mathematics", q:"Solve &radic;(x + 7) = x + 1.", o:["x = 2 only","x = -3 only","x = 2 or x = -3","x = 1 only","no real solutions"], a:0,
+   e:"Squaring gives x<sup>2</sup> + x - 6 = 0, so x = 2 or -3. Check: x = -3 gives 2 = -2, which is false. Only x = 2."},
+  {s:"Mathematics", q:"A laptop costs 300 000 tenge. Its price is reduced by 15%, and then 12% tax is added to the reduced price. What is the final price?", o:["264 000","285 600","291 000","300 000","291 600"], a:1,
+   e:"300 000 &times; 0.85 = 255 000, and 255 000 &times; 1.12 = 285 600."},
+  {s:"Mathematics", q:"A right-angled triangle has hypotenuse 13 and area 30. What is its perimeter?", o:["28","30","32","34","36"], a:1,
+   e:"ab = 60 and a<sup>2</sup> + b<sup>2</sup> = 169, so (a + b)<sup>2</sup> = 289 and a + b = 17. Perimeter 17 + 13 = 30."},
+  {s:"Mathematics", q:"A number is chosen at random from 1 to 20. What is the probability that it is divisible by 3 or by 5?", o:["1/2","9/20","2/5","7/20","1/4"], a:1,
+   e:"Multiples of 3: 6. Multiples of 5: 4. Multiples of 15: 1. 6 + 4 - 1 = 9, so 9/20."},
+  {s:"Mathematics", q:"x, x + 6 and 4x are consecutive terms of a geometric sequence with a positive common ratio. If x is the first term, what is the fifth term?", o:["-32","32","48","96","192"], a:3,
+   e:"(x + 6)<sup>2</sup> = 4x<sup>2</sup>, so x + 6 = 2x (positive ratio) and x = 6. The sequence is 6, 12, 24, ... with ratio 2, so the fifth term is 6 &times; 16 = 96."},
+  {s:"Mathematics", q:"f(x) = x<sup>2</sup> - 4x + 7 for 0 &le; x &le; 5. What is the difference between the largest and smallest values of f?", o:["4","5","7","9","12"], a:3,
+   e:"f(x) = (x - 2)<sup>2</sup> + 3, so the minimum is 3. f(0) = 7, f(5) = 12, so the maximum is 12. Difference 9."},
+  {s:"Mathematics", q:"sin x = 3/5 and x is acute. What is sin 2x?", o:["6/5","24/25","12/25","7/25","9/25"], a:1,
+   e:"cos x = 4/5, so sin 2x = 2 &times; 3/5 &times; 4/5 = 24/25."},
+  {s:"Mathematics", q:"A circle is inscribed in a square of side 10. A second square is inscribed in that circle. What is the area of the second square?", o:["25","50","75","25&pi;","100"], a:1,
+   e:"The circle has diameter 10, which is the diagonal of the inner square. Area = d<sup>2</sup>/2 = 50."},
+  {s:"Mathematics", q:"Solve log<sub>3</sub>x + log<sub>3</sub>(x - 8) = 2.", o:["x = 1","x = 3","x = 9","x = -1","x = 9 or x = -1"], a:2,
+   e:"x(x - 8) = 9, so x<sup>2</sup> - 8x - 9 = 0 and x = 9 or -1. Logs need x &gt; 8, so x = 9."},
+  {s:"Mathematics", q:"In how many different orders can the letters of the word LEVEL be arranged?", o:["15","20","30","60","120"], a:2,
+   e:"5!/(2! &times; 2!) = 120/4 = 30 (L and E each appear twice)."},
+  {s:"Mathematics", q:"A car goes from A to B at 60 km/h and returns along the same road at 40 km/h. What is its average speed for the whole journey?", o:["44 km/h","45 km/h","48 km/h","50 km/h","52 km/h"], a:2,
+   e:"For a distance d each way, total time = d/60 + d/40 = d/24. Average = 2d/(d/24) = 48 km/h, not 50."},
+  {s:"Mathematics", q:"Which set of x satisfies both x<sup>2</sup> - 5x + 6 &le; 0 and 2x - 5 &gt; 0?", o:["2 &le; x &le; 3","2.5 &lt; x &le; 3","2.5 &le; x &le; 3","x &gt; 2.5","2 &lt; x &lt; 2.5"], a:1,
+   e:"The first inequality gives 2 &le; x &le; 3. The second gives x &gt; 2.5. Together: 2.5 &lt; x &le; 3."},
+  {s:"Critical Thinking", q:"<i>Some people argue that homework should be abolished because it causes stress. But a moderate amount of homework teaches pupils to organise their time, a skill they will need at university and at work. Moreover, the stress caused by homework usually comes from poor planning rather than from the work itself. So rather than abolishing homework, schools should limit it and teach pupils how to plan.</i><br><br>Which of the following best expresses the main conclusion?",
+   o:["Homework causes stress.","Homework teaches pupils to organise their time.","Stress from homework usually comes from poor planning.","Schools should limit homework and teach planning instead of abolishing it.","Homework should be abolished."], a:3,
+   e:"The final sentence, introduced by 'So', is what the rest of the passage supports."},
+  {s:"Critical Thinking", q:"<i>Sales of electric scooters in Almaty doubled last year. The city should therefore build more dedicated scooter lanes, because without them the number of accidents involving scooters will rise.</i><br><br>Which of the following is an assumption of the argument?",
+   o:["Electric scooters are cheaper than cars.","Dedicated scooter lanes would reduce the number of scooter accidents.","Scooter sales will double again next year.","Most scooter riders are young people.","Other cities have built scooter lanes."], a:1,
+   e:"The recommendation only makes sense if the lanes actually help prevent the accidents."},
+  {s:"Critical Thinking", q:"<i>Nobody has ever proved that this herbal remedy does not work. So it must be effective.</i><br><br>Which of the following best describes the flaw?",
+   o:["It attacks the people who doubt the remedy.","It treats a lack of evidence against a claim as proof that the claim is true.","It uses a word in two different senses.","It relies on the opinion of an unqualified person.","It assumes that what is natural is always good."], a:1,
+   e:"Absence of disproof is not proof. This is an appeal to ignorance."},
+  {s:"Critical Thinking", q:"<i>Students who use the library's online research database get better grades than students who do not. So the database improves students' grades.</i><br><br>Which of the following, if true, most weakens the argument?",
+   o:["The database is expensive for the library.","Access to the database is given only to students in the honours programme, who are selected for their high grades.","The database contains thousands of journals.","Some students prefer printed books.","Grades have risen across the country."], a:1,
+   e:"If only already-strong students can use it, the grade difference is explained by who the users are, not by the database."},
+  {s:"Critical Thinking", q:"<i>All members of the debate team are in Year 11. Some Year 11 students study Latin. No student who studies Latin plays football.</i><br><br>Which of the following must be true?",
+   o:["No member of the debate team plays football.","Some members of the debate team study Latin.","Some Year 11 students do not play football.","All Year 11 students play football.","Some footballers are on the debate team."], a:2,
+   e:"The Year 11 students who study Latin cannot play football, so some Year 11 students do not play football. Nothing links the debate team to Latin."},
+  {s:"Critical Thinking", q:"<i>If it rains, the match is cancelled. The match was cancelled, so it must have rained.</i><br><br>Which of the following contains the same flaw?",
+   o:["If the battery is flat, the car will not start. The car will not start, so the battery must be flat.","If the battery is flat, the car will not start. The battery is flat, so the car will not start.","If the battery is flat, the car will not start. The car started, so the battery is not flat.","The car will start only if the battery is charged. The battery is charged, so the car will start.","Either the battery is flat or the fuel tank is empty. The tank is full, so the battery is flat."], a:0,
+   e:"Both arguments reason from the result back to one particular cause (affirming the consequent). The other options are either valid or have a different form."},
+  {s:"Critical Thinking", q:"<i>A cafe owner noticed that on days when she played classical music, customers spent more per visit. She concluded that classical music makes customers spend more.</i><br><br>Which of the following, if true, most strengthens her conclusion?",
+   o:["Classical music is her favourite kind of music.","She tends to play classical music on weekends, when customers have more time.","When she chose the music at random each day for two months, spending was still higher on classical music days, whatever the weather or day of the week.","Other cafes play pop music.","Her prices are higher than nearby cafes."], a:2,
+   e:"Random assignment removes other explanations such as weekends or weather. The point about weekends would weaken the conclusion."},
+  {s:"Critical Thinking", q:"<i>Although Daniyar broke the window, he should not be punished, because he did it to rescue a child trapped in a burning room.</i><br><br>Which principle best supports this reasoning?",
+   o:["People should never damage property that belongs to others.","An action that would normally be wrong can be justified if it is done to prevent serious harm.","Children should never be left alone.","People who cause damage should always pay for it.","Punishment should depend only on the result of an action."], a:1,
+   e:"The argument excuses a normally wrong act because it prevented serious harm."},
+  {s:"Critical Thinking", q:"A train 150 m long passes completely through a station platform 250 m long in 20 seconds. What is the speed of the train?", o:["45 km/h","54 km/h","60 km/h","72 km/h","90 km/h"], a:3,
+   e:"The train travels 150 + 250 = 400 m in 20 s, which is 20 m/s = 72 km/h. Forgetting the train's own length gives 45 km/h."},
+  {s:"Critical Thinking", q:"1 March of a certain year is a Tuesday. What day of the week is 1 June of the same year?", o:["Tuesday","Wednesday","Thursday","Friday","Monday"], a:1,
+   e:"March (31) + April (30) + May (31) = 92 days. 92 = 13 &times; 7 + 1, so 1 June is one day after Tuesday: Wednesday."},
+  {s:"Critical Thinking", q:"At a meeting every person shakes hands once with every other person. There are 66 handshakes in total. How many people are at the meeting?", o:["11","12","13","22","33"], a:1,
+   e:"n(n - 1)/2 = 66, so n(n - 1) = 132 = 12 &times; 11. n = 12."},
+  {s:"Critical Thinking", q:"A 20-litre solution is 30% acid. How many litres of water must be added to make it 20% acid?", o:["5","6","8","10","12"], a:3,
+   e:"It contains 6 litres of acid. For 6 litres to be 20%, the total must be 30 litres, so add 10 litres."},
+  {s:"Critical Thinking", q:"In a group of 40 students, 25 study French, 18 study German and 7 study neither language. How many study both?", o:["3","7","10","12","15"], a:2,
+   e:"33 students study at least one language. 25 + 18 - both = 33, so both = 10."},
+  {s:"Critical Thinking", q:"Aliya can paint a fence in 6 hours and Bekzat can paint it in 4 hours. They start together, but Aliya leaves after 1 hour and Bekzat finishes alone. How long after the start is the fence finished?", o:["2 h 20 min","2 h 24 min","3 h","3 h 20 min","3 h 30 min"], a:3,
+   e:"In the first hour they paint 1/6 + 1/4 = 5/12. Bekzat paints the remaining 7/12 at 1/4 per hour: 7/3 h = 2 h 20 min. Total 3 h 20 min."},
+  {s:"Critical Thinking", q:"The pages of a book are numbered 1, 2, 3, ... and 294 digits are used altogether. How many pages does the book have?", o:["124","132","134","136","144"], a:2,
+   e:"Pages 1-9 use 9 digits and pages 10-99 use 180, a total of 189. The remaining 105 digits make 35 three-digit pages, so 99 + 35 = 134."}
+ ]
+},
+{
+ id: "mock2", section: "Mock", title: "Mock Test 2", kind: "mock", level: "Exam", minutes: 60,
+ desc: "15 Mathematics + 15 Critical Thinking questions, 60 minutes. Same pace as the real NUET.",
+ qs: [
+  {s:"Mathematics", q:"a/b = 3/4 and b/c = 2/5. What is (a + b)/(b + c)?", o:["1/3","2/5","1/2","7/9","3/5"], a:2,
+   e:"Take b = 4, then a = 3 and c = 10. (3 + 4)/(4 + 10) = 7/14 = 1/2."},
+  {s:"Mathematics", q:"What is the coefficient of x<sup>2</sup> in the expansion of (2x - 1/x)<sup>6</sup>?", o:["-240","-160","60","160","240"], a:4,
+   e:"The general term is C(6,k)(2x)<sup>6-k</sup>(-1/x)<sup>k</sup>. We need 6 - 2k = 2, so k = 2: 15 &times; 16 &times; 1 = 240."},
+  {s:"Mathematics", q:"What is the product of all solutions of |x - 3| + |x + 1| = 6?", o:["-12","-8","0","2","8"], a:1,
+   e:"For x &ge; 3: 2x - 2 = 6, x = 4. For x &le; -1: -2x + 2 = 6, x = -2. In between the sum is always 4. Product = -8."},
+  {s:"Mathematics", q:"f(x) = 3x + 2. Solve f(f(x)) = 35.", o:["1","2","3","11","33"], a:2,
+   e:"f(f(x)) = 3(3x + 2) + 2 = 9x + 8 = 35, so x = 3."},
+  {s:"Mathematics", q:"The line y = mx + 2 touches the curve y = x<sup>2</sup> + x + 6. What is the sum of all possible values of m?", o:["-3","2","4","5","8"], a:1,
+   e:"x<sup>2</sup> + (1 - m)x + 4 = 0 must have a repeated root: (1 - m)<sup>2</sup> = 16, so m = -3 or m = 5. Sum = 2."},
+  {s:"Mathematics", q:"The interior angles of a convex polygon add up to 1440&deg;. How many diagonals does it have?", o:["20","30","35","40","45"], a:2,
+   e:"(n - 2) &times; 180 = 1440 gives n = 10. Diagonals = n(n - 3)/2 = 35."},
+  {s:"Mathematics", q:"Simplify (cos<sup>2</sup>x - sin<sup>2</sup>x)/(cos x - sin x) - sin x, where cos x &ne; sin x.", o:["0","1","sin x","cos x","cos x + 2sin x"], a:3,
+   e:"The fraction is (cos x - sin x)(cos x + sin x)/(cos x - sin x) = cos x + sin x. Subtract sin x to get cos x."},
+  {s:"Mathematics", q:"Evaluate 8<sup>2/3</sup> + 27<sup>-1/3</sup> &times; 81<sup>1/4</sup>.", o:["4","5","7","13","4 1/9"], a:1,
+   e:"8<sup>2/3</sup> = 4, 27<sup>-1/3</sup> = 1/3 and 81<sup>1/4</sup> = 3. 4 + 1 = 5."},
+  {s:"Mathematics", q:"A town's population grew from 800 to 968 in two years at the same percentage rate each year. What was the yearly growth rate?", o:["8%","9%","10%","10.5%","21%"], a:2,
+   e:"968/800 = 1.21 = 1.1<sup>2</sup>, so the rate is 10% per year. 21% is the total over two years."},
+  {s:"Mathematics", q:"Class A has 20 students with a mean test score of 70. Class B has 30 students with a mean of 80. What is the mean of all 50 students?", o:["74","75","76","77","78"], a:2,
+   e:"(20 &times; 70 + 30 &times; 80)/50 = 3800/50 = 76. The simple average 75 ignores the class sizes."},
+  {s:"Mathematics", q:"Two different numbers are chosen at random from {1, 2, 3, 4, 5, 6}. What is the probability that their product is even?", o:["1/2","3/5","2/3","3/4","4/5"], a:4,
+   e:"The product is odd only if both numbers are odd: C(3,2)/C(6,2) = 3/15 = 1/5. So P(even) = 4/5."},
+  {s:"Mathematics", q:"What is the area of the triangle with vertices A(1, 1), B(7, 3) and C(5, 9)?", o:["16","18","20","22","40"], a:2,
+   e:"Area = (1/2)|1(3 - 9) + 7(9 - 1) + 5(1 - 3)| = (1/2)|-6 + 56 - 10| = 20."},
+  {s:"Mathematics", q:"A sequence has a<sub>1</sub> = 2 and a<sub>n+1</sub> = 3a<sub>n</sub> - 2. What is a<sub>5</sub>?", o:["28","54","80","82","244"], a:3,
+   e:"2, 4, 10, 28, 82."},
+  {s:"Mathematics", q:"How many solutions does cos 2x = cos x have for 0&deg; &le; x &lt; 360&deg;?", o:["1","2","3","4","6"], a:2,
+   e:"2cos<sup>2</sup>x - cos x - 1 = 0 gives cos x = 1 (x = 0&deg;) or cos x = -1/2 (x = 120&deg;, 240&deg;). Three solutions."},
+  {s:"Mathematics", q:"A metal sphere of radius 3 cm is melted and recast as a cylinder of radius 2 cm. What is the height of the cylinder?", o:["6 cm","7 cm","8 cm","9 cm","12 cm"], a:3,
+   e:"Sphere volume = (4/3)&pi; &times; 27 = 36&pi;. Cylinder: &pi; &times; 4 &times; h = 36&pi;, so h = 9."},
+  {s:"Critical Thinking", q:"<i>Online reviews of restaurants are often unreliable. Owners sometimes post glowing reviews of their own restaurants, and rivals occasionally post unfair criticism. Moreover, people are more likely to write a review after an unusually good or bad experience than after an ordinary one. Diners who want an accurate picture of a restaurant should therefore treat online ratings with caution.</i><br><br>Which of the following best expresses the main conclusion?",
+   o:["Online reviews are often unreliable.","Owners sometimes post reviews of their own restaurants.","Diners who want an accurate picture should treat online ratings with caution.","People mostly review after unusual experiences.","Online reviews should be banned."], a:2,
+   e:"'Online reviews are often unreliable' is supported by the examples and in turn supports the final recommendation, introduced by 'therefore'."},
+  {s:"Critical Thinking", q:"<i>Aruzhan has read every book on the reading list, so she will certainly pass the literature exam.</i><br><br>Which of the following is an assumption of this argument?",
+   o:["Aruzhan enjoys reading.","Reading every book on the list is enough to pass the exam.","The exam is very difficult.","Other students have not read the books.","Aruzhan has passed literature exams before."], a:1,
+   e:"'Certainly pass' only follows if reading the books guarantees a pass."},
+  {s:"Critical Thinking", q:"<i>I asked ten people at my gym whether the city needs more sports facilities, and nine said yes. So 90% of the city's residents want more sports facilities.</i><br><br>Which of the following best describes the flaw?",
+   o:["It draws a conclusion about a whole population from a small sample that is unlikely to be typical.","It assumes that sports facilities are expensive.","It confuses cause and effect.","It attacks people who disagree.","It uses the word 'facilities' in two senses."], a:0,
+   e:"Ten gym members are few and are more interested in sport than average residents."},
+  {s:"Critical Thinking", q:"<i>The number of people visiting the national park fell by 40% this summer. This shows that the new entrance fee has discouraged visitors.</i><br><br>Which of the following, if true, most weakens the argument?",
+   o:["The fee is lower than in other national parks.","The main road to the park was closed for repairs for most of the summer.","The park is famous for its lakes.","Some visitors complained about the fee.","The fee is used to protect wildlife."], a:1,
+   e:"The road closure is another explanation for the fall in visitors. Complaints about the fee would slightly support the argument."},
+  {s:"Critical Thinking", q:"<i>If the museum receives the grant, it will open a new gallery. If it opens a new gallery, it will hire more staff. The museum did not hire more staff.</i><br><br>Which of the following must be true?",
+   o:["The museum opened a new gallery.","The museum did not receive the grant.","The museum received the grant but did not use it.","The museum will hire staff next year.","The museum has too many staff."], a:1,
+   e:"No new staff means no new gallery, and no new gallery means no grant."},
+  {s:"Critical Thinking", q:"<i>Either we cut costs or we raise prices. We cannot raise prices. So we must cut costs.</i><br><br>Which of the following follows the same pattern of reasoning?",
+   o:["Either Asel takes the bus or she walks. She cannot take the bus today. So she will walk.","If Asel takes the bus she will be on time. She was on time. So she took the bus.","Asel usually walks. Today it is raining. So she will take the bus.","Asel and Dana both walk to school. Dana walked today. So Asel walked too.","If Asel walks she will be late. She is not late. So she did not walk."], a:0,
+   e:"Both arguments have the form: either A or B; not A; so B."},
+  {s:"Critical Thinking", q:"<i>Although the number of doctors in the region rose by 20% over the last decade, the average waiting time to see a doctor also increased.</i><br><br>Which of the following, if true, best explains this?",
+   o:["Doctors' salaries rose over the decade.","The region's population grew by 40% over the same period.","Many doctors trained abroad.","Waiting times are measured in days.","Some patients prefer private clinics."], a:1,
+   e:"If the population grew twice as fast as the number of doctors, each doctor has more patients, so waits get longer."},
+  {s:"Critical Thinking", q:"<i>In a study, households given a smart meter showing their electricity use in real time cut their consumption by 8% in the first month. By the sixth month their consumption had returned almost to its original level.</i><br><br>Which conclusion is best supported?",
+   o:["Smart meters increase electricity use.","The effect of the smart meters on consumption was mostly temporary.","Households cannot understand smart meters.","Electricity prices rose during the study.","Smart meters should be given to every household."], a:1,
+   e:"Consumption fell and then returned to normal, so the effect faded over time. The others go beyond the evidence."},
+  {s:"Critical Thinking", q:"A floor 4.2 m by 3.6 m is to be covered with identical square tiles, as large as possible, with no tiles cut. How many tiles are needed?", o:["30","42","56","63","168"], a:1,
+   e:"The largest tile side is the highest common factor of 420 cm and 360 cm, which is 60 cm. 7 &times; 6 = 42 tiles."},
+  {s:"Critical Thinking", q:"How many times is the digit 7 written when all the whole numbers from 1 to 100 are written down?", o:["10","11","19","20","21"], a:3,
+   e:"As a units digit: 7, 17, ..., 97 (10 times). As a tens digit: 70-79 (10 times). 77 counts twice, once in each list. Total 20."},
+  {s:"Critical Thinking", q:"Four people P, Q, R and S sit around a square table, one on each side, facing the centre. P sits opposite Q. R sits on P's left. Who sits on Q's left?", o:["P","R","S","Nobody","It cannot be determined"], a:2,
+   e:"Put P on the south side facing north: P's left is west, so R is west. Q is north facing south, and Q's left is east, where S sits."},
+  {s:"Critical Thinking", q:"A car uses 7.5 litres of fuel per 100 km. Fuel costs 260 tenge per litre. How much does the fuel for a 480 km trip cost?", o:["8 840 tenge","9 100 tenge","9 360 tenge","9 620 tenge","12 480 tenge"], a:2,
+   e:"480 km needs 4.8 &times; 7.5 = 36 litres, and 36 &times; 260 = 9 360 tenge."},
+  {s:"Critical Thinking", q:"1 USD = 500 tenge and 1 EUR = 540 tenge. An exchange office converts 1000 USD to tenge, takes a 2% commission on the tenge amount, and converts the rest to euros. About how many euros are received?", o:["889","907","917","926","944"], a:1,
+   e:"1000 USD = 500 000 tenge. After 2% commission: 490 000 tenge. 490 000 / 540 = 907.4 euros. 926 is the answer without the commission."},
+  {s:"Critical Thinking", q:"What is the next number in the sequence 2, 3, 5, 9, 17, ... ?", o:["25","31","33","34","35"], a:2,
+   e:"The differences are 1, 2, 4, 8, so the next difference is 16: 17 + 16 = 33."},
+  {s:"Critical Thinking", q:"In an election with three candidates, 1200 votes were cast. A received 150 more votes than B, and B received 90 more votes than C. How many votes did A receive?", o:["380","440","470","530","560"], a:3,
+   e:"Let C = x. Then B = x + 90 and A = x + 240. 3x + 330 = 1200 gives x = 290, so A = 530."}
+ ]
+}
+];
+
+
+var LETTERS = ["A","B","C","D","E"];
+
+// Mix the order of the options in a fixed way, so the right answer is not always in the same place
+(function(){
+  function seedRand(str){ var h = 2166136261; for (var i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return function(){ h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 100000) / 100000; }; }
+  SETS.forEach(function(s){ if (s.id === "full") return; s.qs.forEach(function(q, i){
+    var r = seedRand(s.id + "c" + i), idx = [0,1,2,3,4];
+    for (var k = 4; k > 0; k--){ var j = Math.floor(r()*(k+1)); var t = idx[k]; idx[k] = idx[j]; idx[j] = t; }
+    q.o = idx.map(function(n){ return q.o[n]; });
+    q.a = idx.indexOf(q.a);
+  }); });
+})();
+// Full mock = Mock 1 + Mock 2, 120 minutes
+(function(){
+  var m1 = SETS.filter(function(s){return s.id==="mock1";})[0];
+  var m2 = SETS.filter(function(s){return s.id==="mock2";})[0];
+  var math = [], ct = [];
+  [m1, m2].forEach(function(m){ m.qs.forEach(function(q){ (q.s==="Mathematics"?math:ct).push(q); }); });
+  SETS.push({id:"full", section:"Mock", title:"Full Mock (60 questions)", kind:"mock", level:"Exam", minutes:120,
+    desc:"All 60 mock questions in one sitting: 30 Mathematics then 30 Critical Thinking, 120 minutes, like the real exam.",
+    qs: math.concat(ct)});
+})();
+
+var app = document.getElementById("app");
+var timerId = null;
+
+function $(id){return document.getElementById(id);}
+function load(k, d){ try{ var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
+function save(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+function getSet(id){ return SETS.filter(function(s){return s.id===id;})[0]; }
+function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]; }); }
+function fmt(sec){ sec = Math.max(0, Math.round(sec)); var m = Math.floor(sec/60), s = sec%60; return m + ":" + (s<10?"0":"") + s; }
+function profile(){ return load("nuet_profile", null); }
+
+function go(page, arg){
+  clearInterval(timerId);
+  if (!profile() && page !== "profile") { page = "profile"; }
+  window.scrollTo(0,0);
+  if (page === "home") renderHome();
+  else if (page === "profile") renderProfile();
+  else if (page === "test") startTest(arg);
+  else if (page === "results") renderHistory();
+  else if (page === "review") renderReview(arg);
+}
+
+/* ---------- Profile ---------- */
+function renderProfile(){
+  var p = profile() || {name:"", group:""};
+  app.innerHTML = '<div class="card" style="max-width:480px;margin:20px auto">' +
+    '<h2 style="margin-top:0">Your details</h2>' +
+    '<p class="muted">Your name is sent with your results so your teacher knows whose work it is.</p>' +
+    '<label>Full name</label><input type="text" id="pname" value="' + esc(p.name) + '">' +
+    '<label>Class or group</label><input type="text" id="pgroup" value="' + esc(p.group) + '">' +
+    '<button class="btn" onclick="saveProfile()">Save and continue</button> <span id="perr" class="status bad"></span></div>';
+}
+function saveProfile(){
+  var n = $("pname").value.trim(), g = $("pgroup").value.trim();
+  if (n.length < 2) { $("perr").textContent = "Please enter your name."; return; }
+  save("nuet_profile", {name:n, group:g});
+  go("home");
+}
+
+/* ---------- Home ---------- */
+function bestFor(id){
+  var h = load("nuet_history", []).filter(function(r){return r.setId===id;});
+  if (!h.length) return null;
+  return h.reduce(function(b, r){ return r.percent > b.percent ? r : b; });
+}
+function setCard(s){
+  var b = bestFor(s.id), prog = load("nuet_prog_" + s.id, null);
+  var info = s.qs.length + " questions" + (s.minutes ? " &middot; " + s.minutes + " min" : " &middot; untimed");
+  var extra = prog ? '<div class="status" style="color:var(--warn)">In progress, tap to continue</div>' :
+              b ? '<div class="status ok">Best: ' + b.score + '/' + b.total + ' (' + b.percent + '%)</div>' : '';
+  return '<div class="card set" onclick="go(\'test\',\'' + s.id + '\')"><span class="tag">' + s.level + '</span><span class="tag">' + s.section + '</span>' +
+    '<h3 style="margin-top:8px">' + s.title + '</h3><div class="muted">' + s.desc + '</div><div class="muted" style="margin-top:6px">' + info + '</div>' + extra + '</div>';
+}
+function renderHome(){
+  var p = profile();
+  var groups = [["Mathematics","Mathematics: topic sets"],["Critical Thinking","Critical Thinking and Problem Solving: topic sets"],["Mock","Mock tests"]];
+  var html = '<div class="card"><b>Hello, ' + esc(p.name) + '!</b><div class="muted">The NUET has two parts: Mathematics and Critical Thinking and Problem Solving, 60 multiple-choice questions in 120 minutes. Start with a topic set, then try a mock under time pressure. No calculator.</div></div>';
+  groups.forEach(function(g){
+    html += '<h2>' + g[1] + '</h2><div class="grid">';
+    SETS.filter(function(s){return s.section===g[0];}).forEach(function(s){ html += setCard(s); });
+    html += '</div>';
+  });
+  var pend = load("nuet_pending", []);
+  if (pend.length) html += '<p class="status bad">' + pend.length + ' result(s) not yet delivered to your teacher. They will be sent automatically when you are online.</p>';
+  app.innerHTML = html;
+}
+
+/* ---------- Test ---------- */
+var T = null; // current test state
+
+function startTest(id){
+  var s = getSet(id);
+  var prog = load("nuet_prog_" + id, null);
+  if (!prog) {
+    prog = {answers: new Array(s.qs.length).fill(null), flags: new Array(s.qs.length).fill(false), cur:0, used:0};
+    save("nuet_prog_" + id, prog);
+  }
+  T = {set:s, p:prog, last:Date.now()};
+  renderQuestion();
+  timerId = setInterval(tick, 1000);
+}
+function tick(){
+  var now = Date.now();
+  T.p.used += (now - T.last)/1000; T.last = now;
+  save("nuet_prog_" + T.set.id, T.p);
+  var el = $("timer"); if (!el) return;
+  if (T.set.minutes) {
+    var left = T.set.minutes*60 - T.p.used;
+    el.textContent = "Time left " + fmt(left);
+    el.className = "timer" + (left < 300 ? " low" : "");
+    if (left <= 0) { finish(true); }
+  } else {
+    el.textContent = "Time " + fmt(T.p.used);
+  }
+}
+function renderQuestion(){
+  var s = T.set, i = T.p.cur, q = s.qs[i];
+  var html = '<div class="card"><div class="qhead"><div><b>' + s.title + '</b><div class="muted">Question ' + (i+1) + ' of ' + s.qs.length + (q.s ? ' &middot; ' + q.s : '') + '</div></div>' +
+    '<div class="timer" id="timer"></div></div>' +
+    '<div class="qtext">' + q.q + '</div>';
+  q.o.forEach(function(o, k){
+    html += '<div class="opt' + (T.p.answers[i]===k ? ' sel' : '') + '" onclick="pick(' + k + ')"><span class="L">' + LETTERS[k] + '</span><span>' + o + '</span></div>';
+  });
+  html += '<div class="row"><div><button class="btn ghost" onclick="move(-1)"' + (i===0?' disabled':'') + '>Back</button> ' +
+    '<button class="btn ghost" onclick="toggleFlag()">' + (T.p.flags[i] ? 'Unflag' : 'Flag for review') + '</button></div>' +
+    '<div>' + (i < s.qs.length-1 ? '<button class="btn" onclick="move(1)">Next</button>' : '') +
+    ' <button class="btn sec" onclick="askFinish()">Finish test</button></div></div>';
+  html += '<div class="navgrid">';
+  for (var k = 0; k < s.qs.length; k++) {
+    var c = (T.p.answers[k]!==null?'ans ':'') + (T.p.flags[k]?'flag ':'') + (k===i?'cur':'');
+    html += '<button class="' + c + '" onclick="jump(' + k + ')">' + (k+1) + '</button>';
+  }
+  html += '</div><div class="muted" style="margin-top:10px">Your answers save automatically. You can close the page and continue later.</div></div>';
+  app.innerHTML = html;
+  tick();
+}
+function pick(k){ T.p.answers[T.p.cur] = k; save("nuet_prog_" + T.set.id, T.p); renderQuestion(); }
+function move(d){ T.p.cur = Math.min(T.set.qs.length-1, Math.max(0, T.p.cur + d)); save("nuet_prog_" + T.set.id, T.p); renderQuestion(); }
+function jump(k){ T.p.cur = k; save("nuet_prog_" + T.set.id, T.p); renderQuestion(); }
+function toggleFlag(){ T.p.flags[T.p.cur] = !T.p.flags[T.p.cur]; save("nuet_prog_" + T.set.id, T.p); renderQuestion(); }
+function askFinish(){
+  var blank = T.p.answers.filter(function(a){return a===null;}).length;
+  var msg = blank ? "You have " + blank + " unanswered question(s). Finish anyway?" : "Finish and see your result?";
+  if (confirm(msg)) finish(false);
+}
+function finish(timeUp){
+  clearInterval(timerId);
+  var s = T.set, p = T.p, score = 0, bySec = {}, wrong = [];
+  s.qs.forEach(function(q, i){
+    var sec = q.s || s.section;
+    bySec[sec] = bySec[sec] || {c:0, t:0};
+    bySec[sec].t++;
+    if (p.answers[i] === q.a) { score++; bySec[sec].c++; } else { wrong.push(i+1); }
+  });
+  var prof = profile();
+  var rec = {
+    id: Date.now() + "-" + Math.floor(Math.random()*1e6),
+    date: new Date().toISOString(), setId: s.id, setTitle: s.title,
+    name: prof.name, group: prof.group, score: score, total: s.qs.length,
+    percent: Math.round(100*score/s.qs.length), seconds: Math.round(p.used), timeUp: !!timeUp,
+    sections: Object.keys(bySec).map(function(k){ return k + ": " + bySec[k].c + "/" + bySec[k].t; }).join("; "),
+    wrong: wrong.join(", "),
+    answers: p.answers.map(function(a){ return a===null ? "-" : LETTERS[a]; }).join(""),
+    sent: false
+  };
+  var hist = load("nuet_history", []); hist.push(rec); save("nuet_history", hist);
+  localStorage.removeItem("nuet_prog_" + s.id);
+  queueSend(rec);
+  renderReview(rec.id);
+}
+
+/* ---------- Sending to teacher ---------- */
+function queueSend(rec){
+  var pend = load("nuet_pending", []);
+  pend.push(rec); save("nuet_pending", pend);
+  flushPending();
+}
+function markSent(id){
+  var hist = load("nuet_history", []);
+  hist.forEach(function(r){ if (r.id === id) r.sent = true; });
+  save("nuet_history", hist);
+  var el = $("sendstatus_" + id);
+  if (el) { el.textContent = "Result sent to your teacher."; el.className = "status ok"; }
+}
+var inflight = {};
+function flushPending(){
+  if (!SCRIPT_URL || SCRIPT_URL.indexOf("http") !== 0) return;
+  var pend = load("nuet_pending", []);
+  pend.forEach(function(rec){
+    if (inflight[rec.id]) return;
+    inflight[rec.id] = true;
+    var body = JSON.stringify(rec);
+    fetch(SCRIPT_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: body, redirect:"follow"})
+      .then(function(r){ return r.text(); })
+      .then(function(){ removePending(rec.id); markSent(rec.id); })
+      .catch(function(){
+        // Fallback for browsers that block reading the reply
+        fetch(SCRIPT_URL, {method:"POST", mode:"no-cors", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: body})
+          .then(function(){ removePending(rec.id); markSent(rec.id); })
+          .catch(function(){ delete inflight[rec.id]; });
+      });
+  });
+}
+function removePending(id){ save("nuet_pending", load("nuet_pending", []).filter(function(r){ return r.id !== id; })); }
+
+/* ---------- Results ---------- */
+function renderReview(recId){
+  var rec = load("nuet_history", []).filter(function(r){return r.id===recId;})[0];
+  if (!rec) { go("results"); return; }
+  var s = getSet(rec.setId);
+  var sendTxt = rec.sent ? '<div class="status ok" id="sendstatus_' + rec.id + '">Result sent to your teacher.</div>' :
+    (SCRIPT_URL.indexOf("http") === 0 ? '<div class="status" id="sendstatus_' + rec.id + '">Sending result to your teacher...</div>' :
+     '<div class="status bad" id="sendstatus_' + rec.id + '">Saved on this device. Sending to the teacher is not set up yet.</div>');
+  var html = '<div class="card"><div class="muted">' + esc(rec.setTitle) + ' &middot; ' + new Date(rec.date).toLocaleString() + '</div>' +
+    '<div class="big">' + rec.score + ' / ' + rec.total + ' <span class="muted" style="font-size:20px">(' + rec.percent + '%)</span></div>' +
+    '<div class="muted">' + esc(rec.sections) + ' &middot; time ' + fmt(rec.seconds) + (rec.timeUp ? ' &middot; time ran out' : '') + '</div>' + sendTxt +
+    '<div class="row" style="justify-content:flex-start"><button class="btn" onclick="go(\'home\')">Home</button> <button class="btn sec" onclick="go(\'test\',\'' + rec.setId + '\')">Try again</button></div></div>';
+  html += '<h2>Review with explanations</h2>';
+  s.qs.forEach(function(q, i){
+    var ch = rec.answers.charAt(i), chi = LETTERS.indexOf(ch);
+    html += '<div class="card" style="margin-bottom:10px"><div class="muted">Question ' + (i+1) + (q.s ? ' &middot; ' + q.s : '') + ' &middot; ' +
+      (chi === q.a ? '<span style="color:var(--ok)">Correct</span>' : chi < 0 ? '<span style="color:var(--warn)">Not answered</span>' : '<span style="color:var(--bad)">Incorrect</span>') + '</div>' +
+      '<div class="qtext">' + q.q + '</div>';
+    q.o.forEach(function(o, k){
+      var c = k === q.a ? ' right' : (k === chi ? ' wrong' : '');
+      html += '<div class="opt' + c + '" style="cursor:default"><span class="L">' + LETTERS[k] + '</span><span>' + o + '</span></div>';
+    });
+    html += '<div class="expl"><b>Answer ' + LETTERS[q.a] + '.</b> ' + q.e + '</div></div>';
+  });
+  app.innerHTML = html;
+  flushPending();
+}
+function renderHistory(){
+  var h = load("nuet_history", []).slice().reverse();
+  var html = '<h2>My results</h2>';
+  if (!h.length) { app.innerHTML = html + '<div class="card muted">No results yet. Finish a set or a mock and it will appear here.</div>'; return; }
+  html += '<div class="card" style="overflow-x:auto"><table><tr><th>Date</th><th>Test</th><th>Score</th><th>Time</th><th>Teacher</th><th></th></tr>';
+  h.forEach(function(r){
+    html += '<tr><td>' + new Date(r.date).toLocaleDateString() + '</td><td>' + esc(r.setTitle) + '</td><td>' + r.score + '/' + r.total + ' (' + r.percent + '%)</td><td>' + fmt(r.seconds) + '</td>' +
+      '<td>' + (r.sent ? 'Sent' : 'Waiting') + '</td><td><a href="#" onclick="go(\'review\',\'' + r.id + '\');return false">Review</a></td></tr>';
+  });
+  app.innerHTML = html + '</table></div>';
+}
+
+go("home");
+flushPending();
+window.addEventListener("online", flushPending);
+</script>
+</body>
+</html>

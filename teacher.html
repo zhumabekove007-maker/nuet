@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NUET Results for Teachers</title>
+<style>
+:root{--bg:#f4f6fb;--card:#ffffff;--ink:#1c2333;--muted:#4f5b75;--line:#cfd7e6;--brand:#1f4e9c;--brand2:#e9f0fc;--ok:#1a7a43;--okbg:#e3f4e9;--mid:#8a5a00;--midbg:#fdf3dc;--bad:#b3261e;--badbg:#fbe9e7;}
+:root[data-theme="dark"]{--bg:#121722;--card:#1b2232;--ink:#eef2fa;--muted:#b3bdd3;--line:#34405c;--brand:#8fb6f5;--brand2:#22304d;--ok:#6fdc9c;--okbg:#18362a;--mid:#f0c46c;--midbg:#3a3019;--bad:#f49a8f;--badbg:#3a1f1d;}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#121722;--card:#1b2232;--ink:#eef2fa;--muted:#b3bdd3;--line:#34405c;--brand:#8fb6f5;--brand2:#22304d;--ok:#6fdc9c;--okbg:#18362a;--mid:#f0c46c;--midbg:#3a3019;--bad:#f49a8f;--badbg:#3a1f1d;}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Roboto,Arial,sans-serif;font-size:17px;line-height:1.5}
+header{background:#1f4e9c;color:#fff;padding:14px 16px}
+header .in{max-width:1100px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+header h1{margin:0;font-size:21px}
+main{max-width:1100px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}
+label{font-weight:600;display:block;margin-bottom:4px}
+input,select{font-size:17px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);min-width:180px}
+button{font-size:16px;padding:9px 16px;border-radius:8px;border:1px solid var(--brand);background:var(--brand);color:#fff;cursor:pointer}
+button.sec{background:transparent;color:var(--brand)}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #f0a500;outline-offset:2px}
+.filters{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.stat .n{font-size:30px;font-weight:700}
+.stat .l{color:var(--muted);font-size:15px}
+.tabs{display:flex;gap:6px;margin:14px 0 0;flex-wrap:wrap}
+.tabs button{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.tabs button[aria-selected="true"]{background:var(--brand);color:#fff;border-color:var(--brand)}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:16px}
+caption{text-align:left;font-weight:600;padding:6px 0 10px;color:var(--muted)}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th button{background:none;border:none;color:var(--ink);font-weight:700;padding:0;font-size:16px;cursor:pointer}
+th button::after{content:" \2195";color:var(--muted);font-weight:400}
+tbody tr:nth-child(even){background:var(--brand2)}
+.pill{display:inline-block;padding:2px 10px;border-radius:20px;font-weight:600;font-size:15px;white-space:nowrap}
+.hi{background:var(--okbg);color:var(--ok)}
+.md{background:var(--midbg);color:var(--mid)}
+.lo{background:var(--badbg);color:var(--bad)}
+.muted{color:var(--muted)}
+.err{color:var(--bad);font-weight:600}
+a{color:var(--brand)}
+.bar{height:12px;background:var(--brand2);border-radius:6px;min-width:120px;overflow:hidden}
+.bar span{display:block;height:100%;background:var(--bad)}
+.sr{position:absolute;left:-9999px}
+@media print{header,.filters,.tabs,button{display:none!important}body{background:#fff;color:#000}.card{border:none}}
+</style>
+</head>
+<body>
+<header><div class="in"><h1>NUET Results for Teachers</h1><span id="who"></span></div></header>
+<main id="main">
+  <div class="card" id="login" style="max-width:420px;margin:30px auto">
+    <h2 style="margin-top:0">Enter PIN</h2>
+    <form onsubmit="unlock(event)">
+      <label for="pin">Teacher PIN</label>
+      <input id="pin" type="password" autocomplete="off" required>
+      <div style="margin-top:12px"><button type="submit">Open results</button></div>
+      <p id="loginmsg" class="err" role="alert" aria-live="assertive"></p>
+    </form>
+  </div>
+  <div id="board" hidden></div>
+</main>
+
+<script>
+var SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwIfSMkQf_x-QeqazntslSd_glxE9q7h9Qz3UVRnh0RnJZYsv_VORg1Sgo1cp_4Nx-BJw/exec";
+
+var DATA = [], view = "students", sortKey = "finished", sortDir = -1, pinUsed = "";
+
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]; }); }
+function band(p){ return p >= 70 ? ["hi","Strong"] : p >= 50 ? ["md","Pass level"] : ["lo","Needs work"]; }
+function pill(p){ var b = band(p); return '<span class="pill ' + b[0] + '">' + p + '% &middot; ' + b[1] + '</span>'; }
+function dt(s){ var d = new Date(s); return isNaN(d) ? esc(s) : d.toLocaleDateString() + " " + d.toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"}); }
+
+function fetchResults(pin, done){
+  var cb = "nuetcb" + Date.now();
+  var sc = document.createElement("script");
+  var timer = setTimeout(function(){ cleanup(); done({ok:false, error:"network"}); }, 20000);
+  function cleanup(){ clearTimeout(timer); delete window[cb]; if (sc.parentNode) sc.parentNode.removeChild(sc); }
+  window[cb] = function(res){ cleanup(); done(res); };
+  sc.onerror = function(){ cleanup(); done({ok:false, error:"network"}); };
+  sc.src = SCRIPT_URL + "?action=results&pin=" + encodeURIComponent(pin) + "&callback=" + cb;
+  document.body.appendChild(sc);
+}
+
+function unlock(ev){
+  if (ev) ev.preventDefault();
+  var pin = $("pin").value.trim();
+  $("loginmsg").textContent = "Checking...";
+  fetchResults(pin, function(res){
+    if (!res.ok) {
+      $("loginmsg").textContent = res.error === "wrong_pin" ? "Wrong PIN. Please try again." :
+        "Could not reach the results. Check the internet connection and that Code.gs is deployed.";
+      return;
+    }
+    pinUsed = pin;
+    try { sessionStorage.setItem("nuet_teacher_pin", pin); } catch(e) {}
+    DATA = res.results || [];
+    $("login").hidden = true; $("board").hidden = false;
+    render();
+  });
+}
+
+function refresh(){
+  $("status").textContent = "Loading...";
+  fetchResults(pinUsed, function(res){
+    if (res.ok) { DATA = res.results || []; render(); $("status").textContent = "Updated " + new Date().toLocaleTimeString(); }
+    else $("status").textContent = "Could not refresh. Try again.";
+  });
+}
+function logout(){ try { sessionStorage.removeItem("nuet_teacher_pin"); } catch(e) {} location.reload(); }
+
+function uniq(key){ var o = {}; DATA.forEach(function(r){ if (r[key]) o[r[key]] = 1; }); return Object.keys(o).sort(); }
+function options(list, sel, all){ return '<option value="">' + all + '</option>' + list.map(function(v){ return '<option' + (v === sel ? ' selected' : '') + '>' + esc(v) + '</option>'; }).join(""); }
+
+var F = {q:"", group:"", test:""};
+function filtered(){
+  var q = F.q.toLowerCase();
+  return DATA.filter(function(r){
+    return (!q || r.name.toLowerCase().indexOf(q) >= 0) && (!F.group || r.group === F.group) && (!F.test || r.test === F.test);
+  });
+}
+function setF(k, v){ F[k] = v; renderBody(); }
+function setView(v){ view = v; render(); }
+function sortBy(k){ if (sortKey === k) sortDir = -sortDir; else { sortKey = k; sortDir = (k === "name" || k === "test" || k === "group") ? 1 : -1; } renderBody(); }
+
+function render(){
+  var tabs = [["students","By student"],["attempts","All attempts"],["questions","Hardest questions"]];
+  $("board").innerHTML =
+    '<div class="card"><div class="filters">' +
+      '<div><label for="fq">Search student</label><input id="fq" type="search" value="' + esc(F.q) + '" oninput="setF(\'q\', this.value)"></div>' +
+      '<div><label for="fg">Group</label><select id="fg" onchange="setF(\'group\', this.value)">' + options(uniq("group"), F.group, "All groups") + '</select></div>' +
+      '<div><label for="ft">Test</label><select id="ft" onchange="setF(\'test\', this.value)">' + options(uniq("test"), F.test, "All tests") + '</select></div>' +
+      '<div><button onclick="refresh()">Refresh</button> <button class="sec" onclick="downloadCSV()">Download CSV</button> <button class="sec" onclick="window.print()">Print</button> <button class="sec" onclick="logout()">Lock</button></div>' +
+    '</div><p id="status" class="muted" aria-live="polite" style="margin:10px 0 0"></p></div>' +
+    '<div id="stats" class="stats"></div>' +
+    '<div class="tabs" role="tablist">' + tabs.map(function(t){ return '<button role="tab" aria-selected="' + (view === t[0]) + '" onclick="setView(\'' + t[0] + '\')">' + t[1] + '</button>'; }).join("") + '</div>' +
+    '<div class="card" id="body" style="border-top-left-radius:0"></div>' +
+    '<p class="muted">Colour key: <span class="pill hi">70% and above &middot; Strong</span> <span class="pill md">50 to 69% &middot; Pass level</span> <span class="pill lo">below 50% &middot; Needs work</span></p>';
+  renderBody();
+}
+
+function renderBody(){
+  var rows = filtered();
+  var students = {};
+  rows.forEach(function(r){ var k = r.name + "|" + r.group; (students[k] = students[k] || []).push(r); });
+  var avg = rows.length ? Math.round(rows.reduce(function(a, r){ return a + r.percent; }, 0) / rows.length) : 0;
+  $("stats").innerHTML =
+    stat(rows.length, "attempts") + stat(Object.keys(students).length, "students") + stat(rows.length ? avg + "%" : "-", "average score") +
+    stat(rows.filter(function(r){ return r.percent >= 50; }).length, "attempts at 50% or more");
+  if (!rows.length) { $("body").innerHTML = '<p class="muted">No results match. When students finish a test, their results appear here.</p>'; return; }
+  if (view === "students") $("body").innerHTML = studentTable(students);
+  else if (view === "attempts") $("body").innerHTML = attemptTable(rows);
+  else $("body").innerHTML = questionTable(rows);
+}
+function stat(n, l){ return '<div class="stat"><div class="n">' + n + '</div><div class="l">' + l + '</div></div>'; }
+function th(k, label){ var s = sortKey === k ? (sortDir > 0 ? "ascending" : "descending") : "none"; return '<th scope="col" aria-sort="' + s + '"><button onclick="sortBy(\'' + k + '\')">' + label + '</button></th>'; }
+function sorted(list){ return list.slice().sort(function(a, b){ var x = a[sortKey], y = b[sortKey]; if (typeof x === "string") { x = x.toLowerCase(); y = String(y).toLowerCase(); } return x < y ? -sortDir : x > y ? sortDir : 0; }); }
+
+function studentTable(students){
+  var list = Object.keys(students).map(function(k){
+    var rs = students[k];
+    var avg = Math.round(rs.reduce(function(a, r){ return a + r.percent; }, 0) / rs.length);
+    var best = rs.reduce(function(b, r){ return r.percent > b.percent ? r : b; });
+    var last = rs.reduce(function(b, r){ return r.finished > b.finished ? r : b; });
+    var mocks = rs.filter(function(r){ return /mock/i.test(r.test); });
+    var mockAvg = mocks.length ? Math.round(mocks.reduce(function(a, r){ return a + r.percent; }, 0) / mocks.length) : null;
+    return {name: rs[0].name, group: rs[0].group, attempts: rs.length, percent: avg, best: best.percent, bestTest: best.test, mock: mockAvg === null ? -1 : mockAvg, finished: last.finished, lastTest: last.test};
+  });
+  var h = '<div class="tablewrap"><table><caption>One row per student. Click a column name to sort.</caption><thead><tr>' +
+    th("name","Student") + th("group","Group") + th("attempts","Attempts") + th("percent","Average") + th("mock","Mock average") + th("best","Best") + th("finished","Last activity") + '</tr></thead><tbody>';
+  window.SLIST = sorted(list);
+  SLIST.forEach(function(s, i){
+    h += '<tr><th scope="row"><a href="#" onclick="F.q=SLIST[' + i + '].name;setView(\'attempts\');return false">' + esc(s.name) + '</a></th><td>' + esc(s.group) + '</td><td>' + s.attempts + '</td><td>' + pill(s.percent) + '</td><td>' +
+      (s.mock < 0 ? '<span class="muted">no mock yet</span>' : pill(s.mock)) + '</td><td>' + s.best + '% <span class="muted">(' + esc(s.bestTest) + ')</span></td><td>' + dt(s.finished) + '<br><span class="muted">' + esc(s.lastTest) + '</span></td></tr>';
+  });
+  return h + '</tbody></table></div>';
+}
+function attemptTable(rows){
+  var h = '<div class="tablewrap"><table><caption>Every finished test. Click a column name to sort.</caption><thead><tr>' +
+    th("finished","Finished") + th("name","Student") + th("group","Group") + th("test","Test") + th("percent","Score") + '<th scope="col">Sections</th>' + th("minutes","Time") + '<th scope="col">Wrong or blank questions</th></tr></thead><tbody>';
+  sorted(rows).forEach(function(r){
+    h += '<tr><td>' + dt(r.finished) + '</td><th scope="row">' + esc(r.name) + '</th><td>' + esc(r.group) + '</td><td>' + esc(r.test) + '</td><td>' + r.score + '/' + r.total + '<br>' + pill(r.percent) + '</td><td>' + esc(r.sections).replace(/; /g, "<br>") +
+      '</td><td>' + r.minutes + ' min' + (r.timeUp === "yes" ? '<br><span class="muted">time ran out</span>' : '') + '</td><td>' + (r.wrong ? esc(r.wrong) : '<span class="muted">none</span>') + '</td></tr>';
+  });
+  return h + '</tbody></table></div>';
+}
+function questionTable(rows){
+  if (!F.test) return '<p>Choose one test in the <b>Test</b> filter above to see which of its questions students get wrong most often.</p>';
+  var total = rows.length, miss = {};
+  rows.forEach(function(r){ String(r.wrong).split(/,\s*/).forEach(function(n){ if (n) miss[n] = (miss[n] || 0) + 1; }); });
+  var list = Object.keys(miss).map(function(n){ return {n: +n, c: miss[n]}; }).sort(function(a, b){ return b.c - a.c || a.n - b.n; });
+  if (!list.length) return '<p>Every attempt at this test was fully correct.</p>';
+  var h = '<div class="tablewrap"><table><caption>' + esc(F.test) + ': ' + total + ' attempt(s). Wrong or blank answers per question, most missed first.</caption><thead><tr><th scope="col">Question</th><th scope="col">Missed by</th><th scope="col">Share of attempts</th></tr></thead><tbody>';
+  list.forEach(function(x){
+    var p = Math.round(100 * x.c / total);
+    h += '<tr><th scope="row">Question ' + x.n + '</th><td>' + x.c + ' of ' + total + '</td><td><div class="bar" role="img" aria-label="' + p + ' percent"><span style="width:' + p + '%"></span></div> ' + p + '%</td></tr>';
+  });
+  return h + '</tbody></table></div>';
+}
+
+function downloadCSV(){
+  var cols = ["finished","name","group","test","score","total","percent","sections","minutes","timeUp","wrong","answers"];
+  var lines = [cols.join(",")].concat(filtered().map(function(r){ return cols.map(function(c){ return '"' + String(r[c]).replace(/"/g, '""') + '"'; }).join(","); }));
+  var blob = new Blob([lines.join("\r\n")], {type:"text/csv"});
+  var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "nuet-results.csv";
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+(function(){
+  var saved = null; try { saved = sessionStorage.getItem("nuet_teacher_pin"); } catch(e) {}
+  if (saved) { $("pin").value = saved; unlock(); } else { $("pin").focus(); }
+})();
+</script>
+</body>
+</html>
